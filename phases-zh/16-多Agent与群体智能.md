@@ -5363,6 +5363,7 @@ AAAI 2026 Bridge Program——多智能体协调 Workshop（https://multiagents.
 运行：
 
 ```bash
+# 运行主程序，输出系统记分卡与基准结果
 python3 code/main.py
 ```
 

@@ -1752,16 +1752,16 @@ def train_hmm(train_examples, alpha=0.01):
     # 训练 HMM：统计转移和发射计数
     transitions = defaultdict(Counter)  # 转移计数
     emissions = defaultdict(Counter)  # 发射计数
-    tags = set()
-    vocab = set()
+    tags = set()  # 存储所有词性标签集合
+    vocab = set()  # 存储所有词汇集合
 
     for tokens, ts in train_examples:
         prev = "<BOS>"  # 句子开始标记
         for token, tag in zip(tokens, ts):
             transitions[prev][tag] += 1  # 转移计数
             emissions[tag][token.lower()] += 1  # 发射计数
-            tags.add(tag)
-            vocab.add(token.lower())
+            tags.add(tag)  # 记录标签
+            vocab.add(token.lower())  # 记录词汇
             prev = tag
         transitions[prev]["<EOS>"] += 1  # 句子结束
 
@@ -1996,14 +1996,14 @@ class LSTMClassifier(nn.Module):
         # 双向 LSTM
         self.lstm = nn.LSTM(embed_dim, hidden_dim, batch_first=True, bidirectional=bidirectional)
         factor = 2 if bidirectional else 1  # 双向时隐藏状态翻倍
-        self.dropout = nn.Dropout(dropout)
+        self.dropout = nn.Dropout(dropout)  # Dropout 防止过拟合
         self.fc = nn.Linear(hidden_dim * factor, n_classes)  # 分类层
 
     def forward(self, token_ids):
         x = self.embed(token_ids)  # 词嵌入
         out, _ = self.lstm(x)  # LSTM 编码
         pooled = out.max(dim=1).values  # 在序列维度上最大池化
-        return self.fc(self.dropout(pooled))
+        return self.fc(self.dropout(pooled))  # Dropout 后分类
 ```
 
 在序列上做最大池化，而不是取最后一个状态。对于分类，最大池化通常优于取最后一个隐藏状态，因为长序列末尾的信息倾向于主导最后一个状态。
@@ -2051,8 +2051,8 @@ class BertCNN(nn.Module):
     def __init__(self, n_classes, filter_widths=(2, 3, 4), n_filters=64):
         super().__init__()
         self.encoder = encoder  # 冻结的 BERT 编码器
-        self.convs = nn.ModuleList([nn.Conv1d(768, n_filters, kernel_size=k) for k in filter_widths])
-        self.fc = nn.Linear(n_filters * len(filter_widths), n_classes)
+        self.convs = nn.ModuleList([nn.Conv1d(768, n_filters, kernel_size=k) for k in filter_widths])  # 多宽度卷积层
+        self.fc = nn.Linear(n_filters * len(filter_widths), n_classes)  # 全连接分类层
 
     def forward(self, input_ids, attention_mask):
         with torch.no_grad():  # 不计算 BERT 的梯度
@@ -3716,9 +3716,9 @@ def generate(prob_fn, vocab, prefix, max_len=30, seed=0):
         candidates = [(w, prob_fn(tokens[-1], w)) for w in vocab]  # 计算每个词的概率
         total = sum(p for _, p in candidates)
         r = rng.random() * total     # 在总概率质量中随机选一点
-        acc = 0.0
+        acc = 0.0  # 累积概率
         for w, p in candidates:
-            acc += p
+            acc += p  # 累加概率
             if r <= acc:             # 累积概率超过随机值，选择该词
                 tokens.append(w)
                 break
@@ -3736,8 +3736,8 @@ import math
 
 
 def perplexity(prob_fn, sentences):
-    total_log_prob = 0.0
-    total_tokens = 0
+    total_log_prob = 0.0  # 累计对数概率
+    total_tokens = 0  # 累计token总数
     for sentence in sentences:
         padded = ["<s>"] + sentence + ["</s>"]  # 添加句子边界
         for i in range(1, len(padded)):
@@ -5372,9 +5372,9 @@ tags: [nlp, rag, chunking]
 ### 第1步：预训练神经指代消解（AllenNLP / spaCy-experimental）
 
 ```python
-import spacy
+import spacy  # 导入 spaCy
 nlp = spacy.load("en_coreference_web_trf")   # 加载指代消解模型
-doc = nlp("Apple announced new products. The company said they would ship soon.")
+doc = nlp("Apple announced new products. The company said they would ship soon.")  # 对待处理文本进行标注
 for cluster in doc._.coref_clusters:  # 遍历指代簇
     print(cluster, "->", [m.text for m in cluster])
 ```

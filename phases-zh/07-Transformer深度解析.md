@@ -46,13 +46,13 @@
 见`code/main.py`。我们构建两个函数。一个将序列编码为加法链（串行，像RNN）。一个将其编码为并行归约（广播，像attention）。相同的数学，不同的依赖图。
 
 ```python
-def rnn_style(xs):
+def rnn_style(xs):  # RNN风格顺序计算：每个步骤依赖于上一步
     h = 0.0
     for x in xs:
         h = 0.9 * h + x  # 无法并行化：h依赖于前一个h
     return h
 
-def attention_style(xs):
+def attention_style(xs):  # Attention风格并行计算：所有元素独立求和
     return sum(xs) / len(xs)  # 每个x是独立的
 ```
 
@@ -281,17 +281,17 @@ Attention(Q, K, V) = softmax( Q @ K^T / sqrt(dk) ) @ V
 Softmax将原始logits转换为概率。减去最大值以保证数值稳定性。
 
 ```python
-import numpy as np
+import numpy as np  # 导入NumPy数值计算库
 
-def softmax(x):
+def softmax(x):  # 实现softmax函数，将logits转换为概率分布
     shifted = x - np.max(x, axis=-1, keepdims=True)  # 减去最大值以提高数值稳定性
     exp_x = np.exp(shifted)  # 对偏移后的值取指数
     return exp_x / np.sum(exp_x, axis=-1, keepdims=True)  # 归一化为概率分布
 
-logits = np.array([2.0, 1.0, 0.1])
+logits = np.array([2.0, 1.0, 0.1])  # 示例logits值
 print(f"logits:  {logits}")
 print(f"softmax: {softmax(logits)}")
-print(f"sum:     {softmax(logits).sum():.4f}")
+print(f"sum:     {softmax(logits).sum():.4f}")  # 验证概率之和为1
 ```
 
 ### 第2步：缩放点积注意力
@@ -350,14 +350,14 @@ output, weights = attn.forward(X)  # 前向传播
 print("Attention weights (each row: where that token looks):\n")  # 注意力权重（每行：该词元关注的位置）
 print(f"{'':>6}", end="")
 for token in sentence:
-    print(f"{token:>6}", end="")
+    print(f"{token:>6}", end="")  # 打印列标题（每个词元）
 print()
 
-for i, token in enumerate(sentence):
-    print(f"{token:>6}", end="")
+for i, token in enumerate(sentence):  # 遍历每个词元作为查询
+    print(f"{token:>6}", end="")  # 打印行标题（查询词元）
     for j in range(n_tokens):
         w = weights[i][j]  # 获取位置i对位置j的注意力权重
-        print(f"{w:6.3f}", end="")
+        print(f"{w:6.3f}", end="")  # 打印注意力权重值
     print()
 ```
 
@@ -398,7 +398,7 @@ seq_len = 6  # 序列长度
 
 mha = nn.MultiheadAttention(embed_dim=d_model, num_heads=n_heads, batch_first=True)  # 创建多头注意力层
 
-X_torch = torch.randn(1, seq_len, d_model)  # 随机输入张量
+X_torch = torch.randn(1, seq_len, d_model)  # 随机输入张量，形状：(批次, 序列长度, 维度)
 
 output, attn_weights = mha(X_torch, X_torch, X_torch)  # 前向传播（self-attention）
 
@@ -406,7 +406,7 @@ print(f"Input shape:            {X_torch.shape}")  # 输入形状
 print(f"Output shape:           {output.shape}")  # 输出形状
 print(f"Attention weight shape: {attn_weights.shape}")  # 注意力权重形状
 print(f"\nAttn weights (averaged over heads):")
-print(attn_weights[0].detach().numpy().round(3))
+print(attn_weights[0].detach().numpy().round(3))  # 打印平均后的注意力权重
 ```
 
 关键区别：多头注意力并行运行多个注意力函数，每个函数有自己的Q、K、V投影，大小为dk = d_model / n_heads，然后拼接结果。这让模型能够同时关注不同类型的关系。
@@ -1063,13 +1063,13 @@ def create_mlm_batch(tokens, vocab_size, mask_prob=0.15, rng=None):
 ## 使用场景
 
 ```python
-from transformers import AutoModel, AutoTokenizer
+from transformers import AutoModel, AutoTokenizer  # 导入HuggingFace模型和分词器
 
 tok = AutoTokenizer.from_pretrained("answerdotai/ModernBERT-base")  # 加载分词器
-model = AutoModel.from_pretrained("answerdotai/ModernBERT-base")  # 加载模型
+model = AutoModel.from_pretrained("answerdotai/ModernBERT-base")  # 加载ModernBERT模型
 
 text = "Attention is all you need."
-inputs = tok(text, return_tensors="pt")  # 分词
+inputs = tok(text, return_tensors="pt")  # 分词并转为PyTorch张量
 out = model(**inputs).last_hidden_state   # (1, N, 768) 获取最后一层隐藏状态
 ```
 
@@ -1218,13 +1218,13 @@ def causal_mask(n):
 PyTorch，2026年惯用法：
 
 ```python
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer  # 导入因果LM和分词器
 model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")  # 加载模型
 tok = AutoTokenizer.from_pretrained("meta-llama/Llama-3.2-3B-Instruct")  # 加载分词器
 
 prompt = "Attention is all you need because"  # 输入提示
-inputs = tok(prompt, return_tensors="pt")  # 分词
-out = model.generate(
+inputs = tok(prompt, return_tensors="pt")  # 分词并转为PyTorch张量
+out = model.generate(  # 自回归生成
     **inputs,
     max_new_tokens=64,  # 最大生成词元数
     temperature=0.7,  # 温度参数
@@ -1232,7 +1232,6 @@ out = model.generate(
     do_sample=True,  # 启用采样
 )
 print(tok.decode(out[0]))  # 解码并打印输出
-```
 
 在底层，`generate()`运行前向传播，获取最终位置的logits，采样下一个词元，追加，然后重复。每个生产级LLM推理栈（vLLM、TensorRT-LLM、llama.cpp、Ollama、MLX）都实现了相同的循环，并进行了大量优化——批处理预填充、连续批处理、KV缓存分页、speculative decoding。
 
@@ -1393,14 +1392,13 @@ def corrupt_spans(tokens, mask_rate=0.15, mean_span=3.0, rng=None):
 HuggingFace参考：
 
 ```python
-from transformers import T5ForConditionalGeneration, T5Tokenizer
+from transformers import T5ForConditionalGeneration, T5Tokenizer  # 导入T5模型和分词器
 tok = T5Tokenizer.from_pretrained("google/flan-t5-base")  # 加载分词器
-model = T5ForConditionalGeneration.from_pretrained("google/flan-t5-base")  # 加载模型
+model = T5ForConditionalGeneration.from_pretrained("google/flan-t5-base")  # 加载Flan-T5模型
 
 inputs = tok("translate English to French: Attention is all you need.", return_tensors="pt")  # 分词
-out = model.generate(**inputs, max_new_tokens=32)  # 生成
+out = model.generate(**inputs, max_new_tokens=32)  # 使用束搜索生成
 print(tok.decode(out[0], skip_special_tokens=True))  # 解码输出
-```
 
 T5技巧：任务名称放入输入文本。同一个模型处理数十个任务，因为每个任务都是文本输入、文本输出。2026年，这种模式已被指令微调的仅解码器模型泛化，但T5首先将其规范化。
 
@@ -1540,18 +1538,17 @@ def patchify(image, P):
 ## 使用场景
 
 ```python
-from transformers import ViTImageProcessor, ViTModel
+from transformers import ViTImageProcessor, ViTModel  # 导入ViT图像处理器和模型
 import torch
-from PIL import Image
+from PIL import Image  # 导入PIL图像处理库
 
 processor = ViTImageProcessor.from_pretrained("google/vit-base-patch16-224-in21k")  # 加载图像处理器
-model = ViTModel.from_pretrained("google/vit-base-patch16-224-in21k")  # 加载模型
+model = ViTModel.from_pretrained("google/vit-base-patch16-224-in21k")  # 加载ViT模型
 
 img = Image.open("cat.jpg")  # 打开图像
-inputs = processor(img, return_tensors="pt")  # 预处理
+inputs = processor(img, return_tensors="pt")  # 预处理：调整大小、归一化、分块
 out = model(**inputs).last_hidden_state   # (1, 197, 768): [CLS] + 196 patches
-cls_emb = out[:, 0]                       # 图像表示
-```
+cls_emb = out[:, 0]                       # 取[CLS]词元作为图像表示
 
 **DINOv2嵌入是2026年图像特征的默认选择。** 冻结骨干，训练一个小头。适用于分类、检索、检测、字幕生成。Meta的DINOv2检查点在每个非文本视觉任务上都优于CLIP。
 
@@ -1720,22 +1717,20 @@ def whisper_prompt(lang="en", task="transcribe", timestamps=True):
 ## 使用场景
 
 ```python
-import whisper
-model = whisper.load_model("large-v3-turbo")  # 加载模型
-result = model.transcribe("meeting.wav", language="en", task="transcribe")  # 转录
+import whisper  # 导入Whisper ASR库
+model = whisper.load_model("large-v3-turbo")  # 加载Whisper模型
+result = model.transcribe("meeting.wav", language="en", task="transcribe")  # 转录音频文件
 print(result["text"])  # 打印文本
 print(result["segments"][0]["start"], result["segments"][0]["end"])  # 打印时间戳
-```
 
 更快，OpenAI兼容：
 
 ```python
-from faster_whisper import WhisperModel
-model = WhisperModel("large-v3-turbo", compute_type="int8_float16")  # 加载量化模型
+from faster_whisper import WhisperModel  # 导入faster-whisper（CTranslate2加速版）
+model = WhisperModel("large-v3-turbo", compute_type="int8_float16")  # 加载量化模型，使用INT8+FP16混合精度
 segments, info = model.transcribe("meeting.wav", vad_filter=True)  # 带VAD的转录
-for s in segments:
+for s in segments:  # 遍历每个转录片段
     print(f"{s.start:.2f} - {s.end:.2f}: {s.text}")  # 打印分段文本
-```
 
 **2026年何时选择Whisper：**
 
@@ -1903,8 +1898,8 @@ def route(hidden, W_router, top_k, bias):
 HuggingFace加载：
 
 ```python
-from transformers import AutoModelForCausalLM, AutoTokenizer
-model = AutoModelForCausalLM.from_pretrained("mistralai/Mixtral-8x22B-v0.1")  # 加载MoE模型
+from transformers import AutoModelForCausalLM, AutoTokenizer  # 导入HuggingFace工具
+model = AutoModelForCausalLM.from_pretrained("mistralai/Mixtral-8x22B-v0.1")  # 加载Mixtral MoE模型
 ```
 
 2026年生产推理：vLLM原生支持MoE路由。SGLang具有最快的专家并行路径。两者都自动处理top-k选择和专家并行。
@@ -2124,11 +2119,11 @@ def tiled_softmax_dot(q, K, V, tile=4):
 
 ```python
 # HuggingFace transformers自动在仅解码器generate()上启用KV缓存。
-from transformers import AutoModelForCausalLM
+from transformers import AutoModelForCausalLM  # 导入HuggingFace因果LM
 model = AutoModelForCausalLM.from_pretrained(
     "meta-llama/Llama-3.2-3B",
-    attn_implementation="flash_attention_2",  # 使用FA3（如果是Hopper）
-    torch_dtype="bfloat16",
+    attn_implementation="flash_attention_2",  # 使用Flash Attention 2/3加速
+    torch_dtype="bfloat16",  # 使用bfloat16精度
 )
 # generate()自动使用KV缓存
 ```
@@ -2136,12 +2131,12 @@ model = AutoModelForCausalLM.from_pretrained(
 vLLM生产使用：
 
 ```bash
-pip install vllm
-vllm serve meta-llama/Llama-3.1-70B-Instruct \
-    --tensor-parallel-size 4 \
-    --max-model-len 32768 \
-    --enable-prefix-caching \
-    --kv-cache-dtype fp8
+pip install vllm  # 安装vLLM推理框架
+vllm serve meta-llama/Llama-3.1-70B-Instruct \  # 启动模型服务
+    --tensor-parallel-size 4 \  # 使用4张GPU进行张量并行
+    --max-model-len 32768 \  # 设置最大上下文长度
+    --enable-prefix-caching \  # 启用前缀缓存（共享提示复用）
+    --kv-cache-dtype fp8  # 使用FP8量化KV缓存节省显存
 ```
 
 跨请求的前缀缓存是2026年的一个重大胜利——相同的系统提示、少样本示例或长上下文文档在调用之间重用KV。对于具有重复工具提示的代理工作负载，前缀缓存通常带来5倍吞吐量增益。
@@ -2447,11 +2442,11 @@ decode = lambda xs: "".join(itos[x] for x in xs)  # 解码函数：索引列表�
 
 ```python
 for step in range(max_steps):  # 训练循环
-    x, y = get_batch("train")  # 获取训练批次
-    logits = model(x)  # 前向传播
-    loss = F.cross_entropy(logits.view(-1, vocab_size), y.view(-1))  # 计算损失
-    loss.backward()  # 反向传播
-    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)  # 梯度裁剪
+    x, y = get_batch("train")  # 获取训练批次（输入和目标）
+    logits = model(x)  # 前向传播，计算所有位置的logits
+    loss = F.cross_entropy(logits.view(-1, vocab_size), y.view(-1))  # 计算交叉熵损失
+    loss.backward()  # 反向传播计算梯度
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)  # 梯度裁剪，防止梯度爆炸
     opt.step()  # 更新参数
     opt.zero_grad()  # 清零梯度
 ```
@@ -2666,14 +2661,13 @@ model = AutoModelForCausalLM.from_pretrained("google/gemma-3-27b-it")
 PyTorch 2.5+中的FlexAttention接受一个掩码函数：
 
 ```python
-from torch.nn.attention.flex_attention import flex_attention, create_block_mask
+from torch.nn.attention.flex_attention import flex_attention, create_block_mask  # 导入FlexAttention
 
-def swa_pattern(b, h, q_idx, kv_idx):
+def swa_pattern(b, h, q_idx, kv_idx):  # 定义滑动窗口掩码模式
     return (q_idx - kv_idx < 1024) & (q_idx >= kv_idx)  # 滑动窗口模式
 
-mask = create_block_mask(swa_pattern, B=batch, H=heads, Q_LEN=n, KV_LEN=n)
+mask = create_block_mask(swa_pattern, B=batch, H=heads, Q_LEN=n, KV_LEN=n)  # 创建块掩码
 out = flex_attention(q, k, v, block_mask=mask)  # 使用自定义掩码的注意力
-```
 
 这编译为自定义Triton内核。对于常见模式，速度在FlashAttention-3的10%以内，而掩码函数是一个Python可调用对象。
 
@@ -2875,15 +2869,15 @@ def spec_step(prefix, q_model, p_model, N, rng):
 
 ```bash
 # 带EAGLE的vLLM
-vllm serve meta-llama/Llama-3.1-70B-Instruct \
-    --speculative-model /models/llama-3.1-eagle-70b \
-    --speculative-draft-tensor-parallel-size 1 \
-    --num-speculative-tokens 5
+vllm serve meta-llama/Llama-3.1-70B-Instruct \  # 启动70B模型服务
+    --speculative-model /models/llama-3.1-eagle-70b \  # 使用EAGLE草稿头
+    --speculative-draft-tensor-parallel-size 1 \  # 草稿模型在单卡上运行
+    --num-speculative-tokens 5  # 每次草稿5个候选词元
 
 # 带vanilla草稿模型的vLLM
-vllm serve meta-llama/Llama-3.1-70B-Instruct \
-    --speculative-model meta-llama/Llama-3.2-1B-Instruct \
-    --num-speculative-tokens 5
+vllm serve meta-llama/Llama-3.1-70B-Instruct \  # 启动70B模型服务
+    --speculative-model meta-llama/Llama-3.2-1B-Instruct \  # 使用1B草稿模型
+    --num-speculative-tokens 5  # 每次草稿5个候选词元
 ```
 
 截至2026年年中，TensorRT-LLM具有最快的Medusa路径。`faster-whisper`为Whisper-large包装了speculative decoding，使用一个小型草稿。

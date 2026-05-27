@@ -3640,6 +3640,7 @@ python3 code/main.py
 运行：
 
 ```bash
+# 运行主程序，展示六种调度器形态的输出 trace
 python3 code/main.py
 ```
 
